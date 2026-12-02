@@ -8,7 +8,7 @@ A glowing sci-fi breakout game. Slide to move the paddle, break the bricks, and 
 
 ## Play it
 
-**[Play Rich-Ball in your browser](https://jgreene510.github.io/rich-ball/)**
+**[Play Rich-Ball in your browser](https://jgreene510.github.io/Rich-Ball/)**
 
 Nothing to install. On a phone, open the link and use your browser's Add to Home Screen option to get an app-style icon.
 
