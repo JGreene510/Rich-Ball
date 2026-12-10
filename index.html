@@ -20,14 +20,15 @@
  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
  overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;
+#stage{position:fixed;left:0;top:0;width:var(--gw,390px);height:var(--gh,844px);overflow:hidden;transform-origin:0 0;background:var(--bg)}
+canvas{position:absolute;left:0;top:0;width:var(--gw,390px);height:var(--gh,844px);display:block}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;
  padding:14px 18px;pointer-events:none;font-weight:500;font-size:14px}
 #score{font-size:34px;font-weight:800;line-height:1}
 #combo{color:var(--sun);min-height:1.2em;margin-top:6px}
 #lives{font-size:20px;letter-spacing:4px;color:var(--hot)}
 #panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
- text-align:center;padding:24px;background:rgba(10,7,36,.55);backdrop-filter:blur(6px)}
+ text-align:center;padding:24px;background:rgba(10,7,36,.55);backdrop-filter:blur(6px);overflow-y:auto;justify-content:safe center}
 #panel.hide{display:none}
 h1{font-size:clamp(40px,12vw,76px);margin:0 0 10px;font-weight:800;letter-spacing:-.03em;
  background:linear-gradient(100deg,var(--cool),var(--hot) 60%,var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -35,8 +36,9 @@ p{margin:6px 0;color:var(--dim);font-size:14px;line-height:1.6;max-width:30ch}
 button{margin-top:24px;font:800 16px var(--font);color:#0a0724;background:var(--ink);border:0;border-radius:40px;
  padding:16px 36px;cursor:pointer;box-shadow:0 0 40px rgba(53,224,255,.45)}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-#hint{position:fixed;left:0;right:0;text-align:center;color:var(--dim);font-size:13px;pointer-events:none;opacity:0;transition:opacity .3s}
+#hint{position:absolute;left:0;right:0;text-align:center;color:var(--dim);font-size:13px;pointer-events:none;opacity:0;transition:opacity .3s}
 [hidden]{display:none!important}
+.song{display:block}
 #main,#optp{display:flex;flex-direction:column;align-items:center}
 h2{font-size:28px;margin:0 0 6px;font-weight:800}
 #about{margin-top:18px}#about p{max-width:36ch;font-size:12px}
@@ -57,9 +59,11 @@ h2{font-size:28px;margin:0 0 6px;font-weight:800}
 </style>
 </head>
 <body>
+<div id="stage">
 <canvas id="c"></canvas>
 <div id="hud"><div><div id="score">0</div><div id="combo"></div></div><div id="lives"></div></div>
 <div id="hint">Tap to launch</div>
+</div>
 <div id="panel">
  <div id="main">
   <h1 id="title">Rich-Ball</h1>
@@ -77,17 +81,20 @@ h2{font-size:28px;margin:0 0 6px;font-weight:800}
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W,H,dpr;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
- cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0a0724';ctx.fillRect(0,0,W,H);
- if(bricks.length)layout()}
+const TALL=innerHeight/innerWidth>1.6,H=TALL?844:563,W=TALL?390:Math.max(390,Math.round(H*innerWidth/innerHeight)),PK=1;let dpr,S=1,SX=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);document.documentElement.style.setProperty('--gh',H+'px');document.documentElement.style.setProperty('--gw',W+'px');
+ const cs=getComputedStyle(document.documentElement),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,
+  aw=innerWidth,ah=Math.max(innerHeight-pt-pb,1);
+ S=Math.min(aw/W,ah/H);SX=(aw-W*S)/2;const sy=pt+(ah-H*S)/2;
+ $('stage').style.transform='translate('+SX+'px,'+sy+'px) scale('+S+')';
+ cv.width=Math.round(W*S*dpr);cv.height=Math.round(H*S*dpr);ctx.setTransform(S*dpr,0,0,S*dpr,0,0);ctx.fillStyle='#0a0724';ctx.fillRect(0,0,W,H)}
 let best=0;try{best=+localStorage.getItem('glowbreak-best')||0}catch(e){}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),z:Math.random()*.8+.2}));
 const hues=[190,265,330,40,150];
 const COLS=7,GAP=6,BH=22,M=14;
 let st='ready',score=0,lives=3,combo=0,level=1,shake=0,bricks=[],parts=[],rings=[],trail=[];
-const pad={x:0,tx:0,w:120,target:120};
+const pad={x:0,tx:0,w:120*PK,target:120*PK};
 let balls=[],held=true,drops=[],shots=[],fx={blaster:0,slow:0,size:0,mag:0},fire=0;
 const mk=()=>({x:pad.x,y:0,vx:0,vy:0,r:8,trail:[]});
 const rowsFor=l=>Math.min(4+l,8);
@@ -107,14 +114,15 @@ function build(){bricks=[];let i;do{i=Math.floor(Math.random()*PATS.length)}whil
  if(!bricks.length)bricks.push({r:0,c:3,h:hues[0],hp:1,flash:0});layout()}
 resize();addEventListener('resize',resize);
 
-const py=()=>H-Math.max(130,H*.16);
-function reset(){held=true;balls=[mk()];drops=[];shots=[];fx={blaster:0,slow:0,size:0,mag:0};pad.target=120;$('hint').innerHTML='Tap to launch'+(opts.music&&AC?'<br>♪ '+TRACKS[mTrack].name:'');$('hint').style.opacity=1;$('hint').style.top=(py()-95)+'px'}
+function py(){return H-(TALL?Math.max(130,H*.16):78)}
+function placeHint(){$('hint').style.top=(py()-95)+'px'}
+function reset(){held=true;balls=[mk()];drops=[];shots=[];fx={blaster:0,slow:0,size:0,mag:0};pad.target=120*PK;$('hint').innerHTML='Tap to launch'+(opts.music&&AC?'<span class="song">♪ '+TRACKS[mTrack].name+'</span>':'');$('hint').style.opacity=1;placeHint()}
 function speed(){return Math.min(5.2+level*.45,9.5)}
 function release(){for(const o of balls)if(o.stuck!=null){const rel=Math.max(-1,Math.min(1,o.stuck/(pad.w/2))),a=rel*1.05,sp=speed();
  o.vx=Math.sin(a)*sp;o.vy=-Math.cos(a)*sp;o.stuck=null;snd('launch')}$('hint').style.opacity=0}
 function launch(){if(st!=='play')return;if(!held){release();return}held=false;const o=balls[0],a=(Math.random()-.5)*.6,s=speed();
  o.vx=Math.sin(a)*s;o.vy=-Math.cos(a)*s;snd('launch');$('hint').style.opacity=0}
-function move(e){const p=e.touches?e.touches[0]:e;pad.tx=p.clientX}
+function move(e){const p=e.touches?e.touches[0]:e;pad.tx=(p.clientX-SX)/S}
 addEventListener('pointermove',move);addEventListener('touchmove',move,{passive:true});
 addEventListener('pointerdown',e=>{move(e);launch()});
 
@@ -234,8 +242,8 @@ function apply(t){snd(t.k==='TINY'?'bad':t.k==='x3'?'multi':'good');burst(pad.x,
   const sp=Math.hypot(src.vx,src.vy)||speed(),an=Math.atan2(src.vy,src.vx)+a;
   balls.push({x:src.x,y:src.y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,r:8,trail:[]})}}
  else if(t.k==='GUN')fx.blaster=600;
- else if(t.k==='WIDE'){pad.target=190;fx.size=900}
- else if(t.k==='TINY'){pad.target=70;fx.size=900}
+ else if(t.k==='WIDE'){pad.target=190*PK;fx.size=900}
+ else if(t.k==='TINY'){pad.target=70*PK;fx.size=900}
  else if(t.k==='MAG')fx.mag=720;
  else fx.slow=600;
  hud()}
@@ -265,14 +273,14 @@ function physics(){
    for(const b of bricks){if(!b.dead&&overlap(b,o)){o.vy=-o.vy;o.y+=o.vy*k/3*2;hitBrick(b,o.x,o.y);break}}}
   if(o.vy>0&&o.y+o.r>=y0-4&&o.y<y0+16&&Math.abs(o.x-pad.x)<pad.w/2+o.r){
    const rel=Math.max(-1,Math.min(1,(o.x-pad.x)/(pad.w/2))),a=rel*1.05,sp=speed();
-   o.y=y0-o.r-4;combo=0;snd('pad');if(fx.mag>0){o.stuck=o.x-pad.x;o.vx=o.vy=0;$('hint').textContent='Tap to release';$('hint').style.top=(y0-95)+'px';$('hint').style.opacity=1}else{o.vx=Math.sin(a)*sp;o.vy=-Math.cos(a)*sp}burst(o.x,y0,200,6,2.5);hud()}
+   o.y=y0-o.r-4;combo=0;snd('pad');if(fx.mag>0){o.stuck=o.x-pad.x;o.vx=o.vy=0;$('hint').textContent='Tap to release';placeHint();$('hint').style.opacity=1}else{o.vx=Math.sin(a)*sp;o.vy=-Math.cos(a)*sp}burst(o.x,y0,200,6,2.5);hud()}
   o.trail.push({x:o.x,y:o.y});if(o.trail.length>14)o.trail.shift()}
  if(fx.blaster>0){fx.blaster--;if(--fire<=0){fire=14;snd('gun');shots.push({x:pad.x-pad.w/2+6,y:y0},{x:pad.x+pad.w/2-6,y:y0})}if(fx.blaster===0)hud()}
  for(const sh of shots){sh.y-=9;for(const b of bricks){if(!b.dead&&sh.x>b.x&&sh.x<b.x+b.w&&sh.y>b.y&&sh.y<b.y+b.h){sh.dead=true;hitBrick(b,sh.x,sh.y);break}}}
  shots=shots.filter(sh=>!sh.dead&&sh.y>-10);
  if(fx.slow>0&&--fx.slow===0)hud();
  if(fx.mag>0&&--fx.mag===0){release();hud()}
- if(fx.size>0&&--fx.size===0)pad.target=120;
+ if(fx.size>0&&--fx.size===0)pad.target=120*PK;
  for(const d of drops){d.y+=2.4;if(d.y>y0-10&&d.y<y0+16&&Math.abs(d.x-pad.x)<pad.w/2+24){d.dead=true;apply(d.t)}}
  drops=drops.filter(d=>!d.dead&&d.y<H+20);
  bricks=bricks.filter(b=>!b.dead);
