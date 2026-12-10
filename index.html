@@ -88,15 +88,16 @@ h2{font-size:28px;margin:0 0 6px;font-weight:800}
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-// Fixed logical playfield (constant 390x844 aspect). It is scaled to fit and letterboxed, never reshaped,
-// so the bricks and paddle always keep the same relative positions at any window size.
-const W=390,H=844,PK=1;
 // Detect how the game is running: installed web app, mobile browser, or desktop browser.
 const UA=navigator.userAgent||'';
 const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
 const mobileDev=/Android|iPhone|iPad|iPod|Mobile/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||(matchMedia('(pointer: coarse)').matches&&matchMedia('(hover: none)').matches);
 const MODE=standalone?'webapp':mobileDev?'mobile':'web';
 document.documentElement.dataset.mode=MODE;
+// Fixed logical playfield with a CONSTANT aspect ratio per device class: phones/tablets get a tall 390x844 field,
+// computers (browser or installed app) get a wide 16:9 field. It is scaled to fit and letterboxed, never reshaped,
+// so the bricks and paddle always keep the same relative positions at any window size.
+const W=mobileDev?390:960,H=mobileDev?844:540,PK=1;
 let dpr,S=1,SX=0,paused=false,wasPaused=false,lastKey='';
 function viewport(){const v=window.visualViewport;return(v&&MODE!=='web')?[v.width,v.height]:[innerWidth,innerHeight]}
 function resize(){
@@ -111,7 +112,7 @@ function resize(){
  $('stage').style.transform='translate('+SX+'px,'+sy+'px) scale('+S+')';
  cv.width=Math.round(W*S*dpr);cv.height=Math.round(H*S*dpr);ctx.setTransform(S*dpr,0,0,S*dpr,0,0);ctx.fillStyle='#0a0724';ctx.fillRect(0,0,W,H);
  // A phone held sideways would shrink the game to a sliver: ask for upright instead and pause.
- paused=MODE!=='web'&&vw>vh*1.15&&S<.75;$('rotate').hidden=!paused}
+ paused=mobileDev&&vw>vh*1.15&&S<.75;$('rotate').hidden=!paused}
 let best=0;try{best=+localStorage.getItem('glowbreak-best')||0}catch(e){}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),z:Math.random()*.8+.2}));
@@ -139,7 +140,7 @@ function build(){bricks=[];let i;do{i=Math.floor(Math.random()*PATS.length)}whil
 resize();addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250)});addEventListener('pageshow',resize);
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 
-const PAD_BOTTOM=Math.round(135*.8);
+const PAD_BOTTOM=Math.round((mobileDev?135:78)*.8); // 20% lower than before
 function py(){return H-PAD_BOTTOM}
 function placeHint(){$('hint').style.top=(py()-95)+'px'}
 function reset(){held=true;balls=[mk()];drops=[];shots=[];fx={blaster:0,slow:0,size:0,mag:0};pad.target=120*PK;$('hint').innerHTML='Tap to launch'+(opts.music&&AC?'<span class="song">♪ '+TRACKS[mTrack].name+'</span>':'');$('hint').style.opacity=1;placeHint()}
