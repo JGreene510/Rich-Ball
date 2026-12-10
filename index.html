@@ -107,8 +107,8 @@ function build(){bricks=[];let i;do{i=Math.floor(Math.random()*PATS.length)}whil
  if(!bricks.length)bricks.push({r:0,c:3,h:hues[0],hp:1,flash:0});layout()}
 resize();addEventListener('resize',resize);
 
-const py=()=>H-Math.max(90,H*.12);
-function reset(){held=true;balls=[mk()];drops=[];shots=[];fx={blaster:0,slow:0,size:0,mag:0};pad.target=120;$('hint').innerHTML='Tap to launch'+(opts.music&&AC?'<br>♪ '+TRACKS[mTrack].name:'');$('hint').style.opacity=1;$('hint').style.top=(py()-60)+'px'}
+const py=()=>H-Math.max(130,H*.16);
+function reset(){held=true;balls=[mk()];drops=[];shots=[];fx={blaster:0,slow:0,size:0,mag:0};pad.target=120;$('hint').innerHTML='Tap to launch'+(opts.music&&AC?'<br>♪ '+TRACKS[mTrack].name:'');$('hint').style.opacity=1;$('hint').style.top=(py()-95)+'px'}
 function speed(){return Math.min(5.2+level*.45,9.5)}
 function release(){for(const o of balls)if(o.stuck!=null){const rel=Math.max(-1,Math.min(1,o.stuck/(pad.w/2))),a=rel*1.05,sp=speed();
  o.vx=Math.sin(a)*sp;o.vy=-Math.cos(a)*sp;o.stuck=null;snd('launch')}$('hint').style.opacity=0}
@@ -265,7 +265,7 @@ function physics(){
    for(const b of bricks){if(!b.dead&&overlap(b,o)){o.vy=-o.vy;o.y+=o.vy*k/3*2;hitBrick(b,o.x,o.y);break}}}
   if(o.vy>0&&o.y+o.r>=y0-4&&o.y<y0+16&&Math.abs(o.x-pad.x)<pad.w/2+o.r){
    const rel=Math.max(-1,Math.min(1,(o.x-pad.x)/(pad.w/2))),a=rel*1.05,sp=speed();
-   o.y=y0-o.r-4;combo=0;snd('pad');if(fx.mag>0){o.stuck=o.x-pad.x;o.vx=o.vy=0;$('hint').textContent='Tap to release';$('hint').style.top=(y0-60)+'px';$('hint').style.opacity=1}else{o.vx=Math.sin(a)*sp;o.vy=-Math.cos(a)*sp}burst(o.x,y0,200,6,2.5);hud()}
+   o.y=y0-o.r-4;combo=0;snd('pad');if(fx.mag>0){o.stuck=o.x-pad.x;o.vx=o.vy=0;$('hint').textContent='Tap to release';$('hint').style.top=(y0-95)+'px';$('hint').style.opacity=1}else{o.vx=Math.sin(a)*sp;o.vy=-Math.cos(a)*sp}burst(o.x,y0,200,6,2.5);hud()}
   o.trail.push({x:o.x,y:o.y});if(o.trail.length>14)o.trail.shift()}
  if(fx.blaster>0){fx.blaster--;if(--fire<=0){fire=14;snd('gun');shots.push({x:pad.x-pad.w/2+6,y:y0},{x:pad.x+pad.w/2-6,y:y0})}if(fx.blaster===0)hud()}
  for(const sh of shots){sh.y-=9;for(const b of bricks){if(!b.dead&&sh.x>b.x&&sh.x<b.x+b.w&&sh.y>b.y&&sh.y<b.y+b.h){sh.dead=true;hitBrick(b,sh.x,sh.y);break}}}
