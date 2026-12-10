@@ -1,17 +1,12 @@
 {
-  "id": "./",
   "name": "Rich-Ball",
   "short_name": "Rich-Ball",
   "description": "A glowing sci-fi breakout game with power-ups, music and sound.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
   "background_color": "#0a0724",
   "theme_color": "#0a0724",
-  "categories": [
-    "games"
-  ],
   "icons": [
     {
       "src": "icon-192.png",
